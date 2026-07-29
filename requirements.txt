@@ -7,6 +7,7 @@ spacy==3.8.13
 en-core-web-sm==3.8.0
 networkx==3.6.1
 pyvis==0.3.2
+pandas>=2.0
 
 # Optional notebook extras from the original tutorial pipeline.
 # These are skipped on Python 3.14 because they currently rely on older spaCy stacks.

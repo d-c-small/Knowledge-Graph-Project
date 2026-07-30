@@ -107,8 +107,12 @@ Query / Information Extraction    — interrogate the graph for related entities
 
 ```
 Knowledge-Graph-Project/
-├── Exercise.ipynb        # Main notebook — full pipeline from data fetch to graph query
-└── Knowledge_Graph.html  # Pre-rendered interactive knowledge graph (open in browser)
+├── Exercise.ipynb          # Stage 1 — NLP pipeline: text → knowledge graph (NetworkX/pyvis)
+├── neo4j_project.ipynb     # Stage 2 — Neo4j: ingest extracted graph, query with Cypher
+├── neo4j_connection.py     # Neo4j driver factory (imported by neo4j_project.ipynb)
+├── Knowledge_Graph.html    # Pre-rendered interactive knowledge graph (open in browser)
+├── .env.example            # Template for Neo4j credentials
+└── requirements.txt        # Pinned dependencies
 ```
 
 ---
@@ -199,6 +203,59 @@ sorted(nx.degree_centrality(nx_graph).items(), key=lambda x: x[1], reverse=True)
 ```
 
 These patterns cover the core interaction modes used in question answering systems, semantic search, and knowledge base reasoning — see [Applications & Use Cases](#applications--use-cases) for the full breakdown.
+
+---
+
+## Stage 2: Neo4j Knowledge Graph (`neo4j_project.ipynb`)
+
+`neo4j_project.ipynb` is the **second stage** of the project. It takes the graph extracted by the NLP pipeline and loads it into [Neo4j](https://neo4j.com/) — a production-grade property graph database — then demonstrates Cypher queries and graph analytics.
+
+### What it demonstrates
+
+| Skill | Detail |
+|---|---|
+| **End-to-end pipeline** | NLP extraction from Stage 1 feeds directly into Neo4j |
+| **Graph schema design** | Uniqueness constraints, indexed property model |
+| **Production ingestion** | `UNWIND` + `MERGE` batch loading with parameterized queries |
+| **Cypher — basic** | `MATCH`, `RETURN`, `WHERE`, `ORDER BY`, `LIMIT` |
+| **Cypher — advanced** | `shortestPath`, variable-length traversal, pattern matching, aggregation |
+| **Graph analytics** | Degree centrality, ego-graph queries, hub analysis, graph density |
+| **Driver lifecycle** | Connection verification, `execute_write`, clean teardown |
+
+### Notebook sections
+
+1. **Setup & Connection** — import libraries, connect to AuraDB, verify
+2. **NLP Extraction Pipeline** — re-derive triples from Wikipedia (self-contained)
+3. **Schema Design & Ingestion** — constraints, clear, batch `UNWIND + MERGE`, verify counts
+4. **Basic Cypher Queries** — samples, outgoing/incoming neighbors, top connected nodes
+5. **Advanced Cypher Queries** — shortest path, multi-hop traversal, predicate search, mutual connections
+6. **Graph Analytics** — degree centrality, ego graph, hub analysis, summary statistics
+7. **Close** — driver teardown
+
+### Prerequisites for the Neo4j notebook
+
+- A free [Neo4j AuraDB](https://neo4j.com/cloud/platform/aura-graph-database/) instance (or any Neo4j 5+ deployment)
+- `.env` file populated from `.env.example`:
+
+```
+connection_uri=neo4j+s://xxxx.databases.neo4j.io
+username=neo4j
+password=your-password-here
+```
+
+Install dependencies (already in `requirements.txt`):
+
+```bash
+pip install neo4j python-dotenv
+```
+
+### Run the Neo4j notebook
+
+```bash
+jupyter notebook neo4j_project.ipynb
+```
+
+Run all cells in order. Sections 1–3 build the graph; Sections 4–6 query and analyze it.
 
 ---
 

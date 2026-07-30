@@ -1,25 +1,36 @@
 # Knowledge Graph from Text
 
-Build an interactive, queryable knowledge graph from a Wikipedia article using NLP — covering entity recognition, entity normalization, relationship extraction, and graph visualization.
+A two-part project that builds a knowledge graph from a Wikipedia article using NLP, then loads it into a production graph database — covering entity recognition, relationship extraction, graph visualization, Neo4j ingestion, and Cypher querying.
 
 ---
 
 ## Overview
 
-A knowledge graph concentrates information in a compact, connected form that makes it easy to retrieve and reason over. This project pulls a Wikipedia article, processes the raw text through a full NLP pipeline, extracts subject–predicate–object triples, and assembles them into a directed graph that can be explored visually and queried programmatically.
+This is a two-part end-to-end knowledge graph project.
 
-The article used in this project is the **New York** Wikipedia page. All text processing is handled by [spaCy](https://spacy.io/), graph construction by [NetworkX](https://networkx.org/), and interactive visualization by [pyvis](https://pyvis.readthedocs.io/).
+**Stage 1 — NLP Pipeline (`Exercise.ipynb`):** A Wikipedia article is pulled, processed through a full NLP pipeline, and turned into a directed knowledge graph. The pipeline covers text preprocessing, named entity recognition, entity normalization, relationship extraction, and interactive visualization. The article used is the **New York** Wikipedia page. Text processing is handled by [spaCy](https://spacy.io/), graph construction by [NetworkX](https://networkx.org/), and interactive visualization by [pyvis](https://pyvis.readthedocs.io/).
+
+**Stage 2 — Neo4j Graph Database (`neo4j_project.ipynb`):** The extracted graph is loaded into [Neo4j](https://neo4j.com/) — a production-grade property graph database — via a parameterized batch ingestion pipeline. The stage demonstrates graph schema design (constraints, indexed properties), production-style Cypher queries (shortest path, variable-length traversal, aggregation), and graph analytics (degree centrality, hub analysis, density).
 
 ---
 
 ## Skills Demonstrated
 
+**Stage 1 — NLP & Graph Construction**
 - End-to-end NLP pipeline design (data ingestion, preprocessing, entity extraction, relationship extraction)
 - Practical graph engineering with directed graphs and labeled edges using NetworkX
 - Resilient data engineering with multi-stage fetch fallbacks for restricted network environments
 - NLP quality improvements through entity normalization and pronoun-link filtering
 - Interactive data product delivery by exporting a browser-ready graph visualization
 - Query design for machine consumption (neighbors, paths, centrality, and filtered relationships)
+
+**Stage 2 — Neo4j & Cypher**
+- Graph schema design with uniqueness constraints and indexed property models in Neo4j
+- Production-grade batch ingestion using parameterized `UNWIND + MERGE` Cypher
+- Cypher querying: `MATCH`, `WHERE`, `ORDER BY`, `LIMIT`, `shortestPath`, variable-length traversal, aggregation
+- Graph analytics in Cypher: degree centrality, ego-graph queries, hub analysis, density
+- Driver lifecycle management: connection verification, `execute_write`, clean teardown
+- Secure credential handling with `python-dotenv` and environment variable templates
 
 ---
 
@@ -35,7 +46,7 @@ The article used in this project is the **New York** Wikipedia page. All text pr
 
 ## Applications & Use Cases
 
-Knowledge graphs turn raw text into a structured, machine-queryable network. Once built, this graph enables a wide range of downstream applications:
+Knowledge graphs turn raw text into a structured, machine-queryable network. The graph built in Stage 1 and persisted in Neo4j in Stage 2 enables a wide range of downstream applications:
 
 | Use Case | Description |
 |---|---|
@@ -59,6 +70,8 @@ Knowledge graphs turn raw text into a structured, machine-queryable network. Onc
 ---
 
 ## Pipeline
+
+### Stage 1 — NLP Pipeline
 
 ```
 Wikipedia API
@@ -88,9 +101,32 @@ Interactive Visualization         — render as an HTML graph (pyvis)
 Query / Information Extraction    — interrogate the graph for related entities
 ```
 
+### Stage 2 — Neo4j Ingestion & Querying
+
+```
+Extracted Triples (from Stage 1)
+     │
+     ▼
+Schema Design                     — uniqueness constraints, indexed properties
+     │
+     ▼
+Batch Ingestion                   — UNWIND + MERGE parameterized Cypher
+     │
+     ▼
+Basic Cypher Queries              — MATCH, WHERE, ORDER BY, neighbors
+     │
+     ▼
+Advanced Cypher Queries           — shortestPath, multi-hop traversal, aggregation
+     │
+     ▼
+Graph Analytics                   — degree centrality, ego graph, hub analysis
+```
+
 ---
 
 ## Tech Stack
+
+### Stage 1 — NLP Pipeline
 
 | Library | Purpose |
 |---|---|
@@ -100,6 +136,13 @@ Query / Information Extraction    — interrogate the graph for related entities
 | [`pyvis`](https://pyvis.readthedocs.io/) | Render the NetworkX graph as an interactive HTML visualization |
 | [`requests`](https://pypi.org/project/requests/) | Fallback article retrieval when the Wikipedia wrapper/API is unavailable |
 | `re` | Regex-based text cleaning during preprocessing |
+
+### Stage 2 — Neo4j
+
+| Library | Purpose |
+|---|---|
+| [`neo4j`](https://pypi.org/project/neo4j/) | Official Python driver for connecting to and querying a Neo4j database |
+| [`python-dotenv`](https://pypi.org/project/python-dotenv/) | Load Neo4j credentials from a `.env` file at runtime |
 
 ---
 
@@ -133,47 +176,68 @@ pip install -r requirements.txt
 If you are installing manually instead of using `requirements.txt`, install at least:
 
 ```bash
-pip install wikipedia requests spacy networkx pyvis
+pip install wikipedia requests spacy networkx pyvis neo4j python-dotenv
 python -m spacy download en_core_web_sm
 ```
 
-### Run the Notebook
+### Stage 1 — Run the NLP Pipeline
 
 ```bash
 jupyter notebook Exercise.ipynb
 ```
 
-Run all cells in order. The graph will be saved as an HTML file and rendered inline in the notebook.
+Run all cells in order. The graph will be saved as `Knowledge_Graph.html` and rendered inline in the notebook.
+
+### Stage 2 — Run the Neo4j Notebook
+
+1. Create a free [Neo4j AuraDB](https://neo4j.com/cloud/platform/aura-graph-database/) instance (or use any Neo4j 5+ deployment).
+2. Copy `.env.example` to `.env` and fill in your credentials:
+
+```
+NEO4J_URI=neo4j+s://xxxx.databases.neo4j.io
+NEO4J_USERNAME=neo4j
+NEO4J_PASSWORD=your_password_here
+```
+
+3. Open and run the notebook:
+
+```bash
+jupyter notebook neo4j_project.ipynb
+```
+
+Run all cells in order. Sections 1–3 connect, ingest, and verify the graph; Sections 4–6 query and analyze it.
 
 ---
 
 ## How It Works
 
-### Task 1 — Import Libraries
+### Stage 1 — NLP Pipeline (`Exercise.ipynb`)
+
+#### Task 1 — Import Libraries
 All required libraries are imported: `wikipedia`, `requests`, `spacy`, `networkx`, `pyvis`, and `re`.
 
-### Task 2 — Load the Data
+#### Task 2 — Load the Data
 The notebook first tries the Wikipedia wrapper API to fetch the **New York** article, then falls back to a direct MediaWiki REST request, and finally uses a built-in fallback paragraph if both network calls fail. This keeps the pipeline runnable in restricted environments.
 
-### Task 3 — Preprocess the Data
+#### Task 3 — Preprocess the Data
 The raw text is cleaned: converted to lowercase, newlines removed, punctuation stripped, and content inside parentheses, section headings (`==...==`), and everything after the "See Also" heading is removed using regular expressions.
 
-### Task 4 — Recognize Named Entities
+#### Task 4 — Recognize Named Entities
 spaCy processes the cleaned text and identifies named entities (people, locations, organizations, etc.), which are rendered with `displacy` for visual inspection. The notebook automatically tries `en_core_web_lg`, then `en_core_web_md`, then `en_core_web_sm`.
 
-### Task 5 — Build an Entity Alias Map
+#### Task 5 — Build an Entity Alias Map
 Instead of a separate coreference package, the notebook builds a lightweight alias map from spaCy entities to normalize mentions to canonical names (for example, mapping token-level aliases back to full entities).
 
-### Task 6 — Normalize Entities and Filter Pronoun Links
+#### Task 6 — Normalize Entities and Filter Pronoun Links
 Entity mentions are normalized through the alias map, and pronoun-only subject/object candidates are filtered out. This improves triple quality while staying fully compatible with modern Python and spaCy versions.
 
-### Task 7 — Extract Relationships
+#### Task 7 — Extract Relationships
 A custom function iterates over sentences and uses spaCy noun chunks to extract the first and last noun phrases as the **subject** and **object**, then applies normalization and quality checks before keeping the predicate between them. This yields cleaner subject–predicate–object triples.
 
-### Task 8 — Create a Graph
+#### Task 8 — Create a Graph
 A directed `NetworkX` graph is built from the extracted triples — nodes represent entities and edges represent the relationships between them. The graph is then passed to `pyvis` to generate an interactive HTML visualization where edges are labeled with the predicate text.
 
-### Task 9 — List the Related Entities
+#### Task 9 — List the Related Entities
 The NetworkX graph is queried to extract information. Given a node (entity), all neighboring nodes — i.e., entities directly related to it — can be retrieved.
 
 ---
@@ -232,30 +296,7 @@ These patterns cover the core interaction modes used in question answering syste
 6. **Graph Analytics** — degree centrality, ego graph, hub analysis, summary statistics
 7. **Close** — driver teardown
 
-### Prerequisites for the Neo4j notebook
-
-- A free [Neo4j AuraDB](https://neo4j.com/cloud/platform/aura-graph-database/) instance (or any Neo4j 5+ deployment)
-- `.env` file populated from `.env.example`:
-
-```
-connection_uri=neo4j+s://xxxx.databases.neo4j.io
-username=neo4j
-password=your-password-here
-```
-
-Install dependencies (already in `requirements.txt`):
-
-```bash
-pip install neo4j python-dotenv
-```
-
-### Run the Neo4j notebook
-
-```bash
-jupyter notebook neo4j_project.ipynb
-```
-
-Run all cells in order. Sections 1–3 build the graph; Sections 4–6 query and analyze it.
+> See [Getting Started — Stage 2](#stage-2--run-the-neo4j-notebook) for setup and run instructions.
 
 ---
 
